@@ -1,16 +1,18 @@
-# Laboratorios 11 y 12 – Microservicios con Spring Boot
+# Laboratorios 11, 12 y 13 – Microservicios con Spring Boot
 
 **Curso:** Desarrollo de Aplicaciones Web Avanzado – Tecsup
 **Alumno:** Sebastián Espíritu
 
 - **Lab 11 – Creación de Microservicios:** tienda (cliente, categoría, producto, pedido) y la actividad Clínica "Salud Integral".
 - **Lab 12 – Comunicación entre Servicios:** Eureka Server y OpenFeign sobre los servicios de la tienda.
+- **Lab 13 – Service Discovery y Gateway:** `gateway-service` (Spring Cloud Gateway) como punto de entrada único en el puerto 8080.
 
 ## Proyectos
 
 | Proyecto | Puerto | Base de datos | Tecnología | Endpoint base |
 |---|---|---|---|---|
 | **eureka-server** | 8761 | – | Boot 3.5 + Eureka Server | dashboard `http://localhost:8761` |
+| **gateway-service** | 8080 | – | Boot 3.5 + Spring Cloud Gateway + Eureka Client | `/api/categorias`, `/api/productos`, `/api/clientes`, `/api/pedidos` |
 | cliente-service | 8081 | bd_cliente_dev | Boot 3.5 + Eureka Client | `/api/clientes` |
 | categoria-service | 8082 | bd_categoria_dev | Boot 3.5 + Eureka Client | `/api/categorias` |
 | producto-service | 8083 | bd_producto_dev | Boot 3.5 + Eureka + **OpenFeign** | `/api/productos` |
@@ -30,9 +32,10 @@ Cada servicio de la tienda tiene los perfiles `dev` (activo) y `prod` en `applic
 3. Ejecutar en este orden:
    1. `EurekaServerApplication`. Esperar a que abra `http://localhost:8761`.
    2. `CategoriaServiceApplication`, `ClienteServiceApplication`, `ProductoServiceApplication` y `PedidoServiceApplication`.
-   3. (Clínica, opcional) `PacienteServiceApplication`, `MedicoServiceApplication` y `CitaServiceApplication`.
-4. En `http://localhost:8761` deben aparecer **CATEGORIA-SERVICE, CLIENTE-SERVICE, PRODUCTO-SERVICE y PEDIDO-SERVICE**. Al registrarse pueden tardar unos 30 segundos.
-5. Importar en Postman `postman/Lab11-Microservicios.postman_collection.json` y ejecutar la carpeta **Lab 12** en orden.
+   3. `GatewayServiceApplication` (puerto 8080).
+   4. (Clínica, opcional) `PacienteServiceApplication`, `MedicoServiceApplication` y `CitaServiceApplication`.
+4. En `http://localhost:8761` deben aparecer **CATEGORIA-SERVICE, CLIENTE-SERVICE, PRODUCTO-SERVICE, PEDIDO-SERVICE y GATEWAY-SERVICE**. Al registrarse pueden tardar unos 30 segundos.
+5. Importar en Postman `postman/Lab11-Microservicios.postman_collection.json` y ejecutar la carpeta **Lab 12** en orden y luego **Lab 13 - API Gateway (8080)**.
 
 ## Lab 12 – Comunicación entre servicios
 
@@ -82,6 +85,34 @@ Ejemplo de `GET /api/pedidos/1`:
   - **paciente-service:** CRUD de pacientes.
   - **medico-service:** médicos, especialidades y horarios.
   - **cita-service:** registro y estados de citas, y atención. Valida paciente, médico y horario con `RestClient`.
+
+## Lab 13 – Service Discovery y API Gateway
+
+### gateway-service
+- Proyecto Spring Boot 3.5.15 con **Spring Cloud Gateway**, **Eureka Discovery Client**, **LoadBalancer** y **Actuator**.
+- Se registra en Eureka como `gateway-service` y escucha en el puerto **8080**.
+- Cada ruta usa `uri: lb://<nombre-en-eureka>`: el gateway pregunta a Eureka dónde está el servicio y el LoadBalancer elige la instancia.
+
+| Ruta en el gateway | Servicio destino |
+|---|---|
+| `http://localhost:8080/api/categorias/**` | `lb://categoria-service` |
+| `http://localhost:8080/api/productos/**` | `lb://producto-service` |
+| `http://localhost:8080/api/clientes/**` | `lb://cliente-service` *(actividad)* |
+| `http://localhost:8080/api/pedidos/**` | `lb://pedido-service` *(actividad)* |
+
+- Con `discovery.locator.enabled: true` también se puede llamar por el nombre del servicio, por ejemplo `http://localhost:8080/cliente-service/api/clientes`.
+- Las rutas cargadas se ven en `http://localhost:8080/actuator/gateway/routes`.
+
+### Actividad
+Se publicaron **cliente-service** y **pedido-service** en el gateway con las rutas `/api/clientes/**` y `/api/pedidos/**`. Ahora todo el sistema se consume desde el puerto 8080 y el cliente ya no necesita conocer los puertos 8081–8084.
+
+## Conclusiones – Lab 13
+
+1. El **API Gateway** es el punto de entrada único del sistema: el cliente solo conoce `localhost:8080` y no los puertos de cada microservicio.
+2. Al combinarlo con **Eureka**, las rutas usan el nombre del servicio (`lb://cliente-service`) en lugar de una URL fija, así un servicio puede cambiar de puerto o de máquina sin tocar el gateway.
+3. El prefijo `lb://` activa **Spring Cloud LoadBalancer**, que reparte las peticiones entre las instancias registradas; levantar más instancias de un servicio basta para escalarlo.
+4. Publicar un servicio nuevo, como cliente-service y pedido-service en la actividad, solo requiere agregar una ruta con su `Path` en el YAML, sin cambiar el código de los microservicios.
+5. Centralizar el acceso en el gateway permite aplicar en un solo lugar temas transversales como logs, seguridad, CORS o filtros, y **Actuator** ayuda a revisar las rutas activas y diagnosticar errores.
 
 ## Conclusiones – Lab 12
 

@@ -1576,6 +1576,160 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Lab 13 - API Gateway (8080)",
+      "item": [
+        {
+          "name": "0. Gateway",
+          "item": [
+            {
+              "name": "GET rutas del gateway",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8080/actuator/gateway/routes"
+              }
+            }
+          ]
+        },
+        {
+          "name": "1. Guía - categorías y productos",
+          "item": [
+            {
+              "name": "GET categorías",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8080/api/categorias"
+              }
+            },
+            {
+              "name": "GET productos",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8080/api/productos"
+              }
+            },
+            {
+              "name": "GET producto 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8080/api/productos/1"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Actividad - cliente-service",
+          "item": [
+            {
+              "name": "GET clientes",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8080/api/clientes"
+              }
+            },
+            {
+              "name": "GET cliente 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8080/api/clientes/1"
+              }
+            },
+            {
+              "name": "POST cliente Lucía",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:8080/api/clientes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Lucía\",\n  \"apellidos\": \"Mendoza\",\n  \"direccion\": \"Jr. Junín 450, Lima\",\n  \"telefono\": \"912345678\",\n  \"nroDni\": \"71234568\",\n  \"estado\": \"ACTIVO\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Actividad - pedido-service",
+          "item": [
+            {
+              "name": "GET pedidos",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8080/api/pedidos"
+              }
+            },
+            {
+              "name": "GET pedido 1 (con cliente y producto)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8080/api/pedidos/1"
+              }
+            },
+            {
+              "name": "POST pedido",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "http://localhost:8080/api/pedidos",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"clienteId\": 1,\n  \"productoId\": 1,\n  \"cantidad\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Discovery locator (nombre del servicio)",
+          "item": [
+            {
+              "name": "GET clientes vía /cliente-service",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8080/cliente-service/api/clientes"
+              }
+            },
+            {
+              "name": "GET pedidos vía /pedido-service",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8080/pedido-service/api/pedidos"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
