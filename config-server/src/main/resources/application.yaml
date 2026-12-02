@@ -1,0 +1,14 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server
+  cloud:
+    config:
+      server:
+        git:
+          # Repositorio con los archivos de configuracion de cada microservicio
+          uri: https://github.com/SebastianEspiritu/config-repo
+          default-label: main
+          clone-on-start: true

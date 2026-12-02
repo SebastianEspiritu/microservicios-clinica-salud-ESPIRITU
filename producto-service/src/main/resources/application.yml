@@ -3,3 +3,61 @@ spring:
     name: producto-service
   profiles:
     active: dev
+  config:
+    # El puerto, la base de datos y JPA se obtienen del Config Server (config-repo en GitHub)
+    import: optional:configserver:http://localhost:8888
+
+# Configuracion Eureka
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://localhost:8761/eureka
+  instance:
+    prefer-ip-address: true
+
+# Lab 14 - Demora simulada en GET /{id} (Bulkhead en pedido-service). Poner 0 para desactivarla.
+simulacion:
+  demora-ms: 10000
+
+# Lab 14 - Resilience4j: producto-service -> categoria-service
+resilience4j:
+  circuitbreaker:
+    instances:
+      categoriaService:
+        registerHealthIndicator: true
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 3
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        ignoreExceptions:
+          - feign.FeignException$NotFound
+          - io.github.resilience4j.bulkhead.BulkheadFullException
+  bulkhead:
+    instances:
+      categoriaBulkhead:
+        maxConcurrentCalls: 2
+        maxWaitDuration: 1s
+  retry:
+    instances:
+      categoriaRetry:
+        maxAttempts: 3
+        waitDuration: 2s
+        ignoreExceptions:
+          - feign.FeignException$NotFound
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
+          - io.github.resilience4j.bulkhead.BulkheadFullException
+
+# Actuator: estado de los patrones en /actuator/health, /actuator/circuitbreakers, etc.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,circuitbreakers,retries,bulkheads
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true

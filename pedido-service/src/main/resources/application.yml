@@ -3,3 +3,72 @@ spring:
     name: pedido-service
   profiles:
     active: dev
+  config:
+    # El puerto, la base de datos y JPA se obtienen del Config Server (config-repo en GitHub)
+    import: optional:configserver:http://localhost:8888
+  cloud:
+    openfeign:
+      client:
+        config:
+          # Lab 14 - cliente-service tarda 5 s: la llamada vence a los 3 s y Retry la reintenta
+          cliente-service:
+            connect-timeout: 2000
+            read-timeout: 3000
+
+# Configuracion Eureka
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://localhost:8761/eureka
+  instance:
+    prefer-ip-address: true
+
+# Lab 14 - Resilience4j: pedido-service -> cliente-service y producto-service
+resilience4j:
+  circuitbreaker:
+    instances:
+      clienteService:
+        registerHealthIndicator: true
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 3
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        ignoreExceptions:
+          - feign.FeignException$NotFound
+      productoService:
+        registerHealthIndicator: true
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 3
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        ignoreExceptions:
+          - feign.FeignException$NotFound
+          - io.github.resilience4j.bulkhead.BulkheadFullException
+  retry:
+    instances:
+      clienteRetry:
+        maxAttempts: 3
+        waitDuration: 2s
+        ignoreExceptions:
+          - feign.FeignException$NotFound
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
+  bulkhead:
+    instances:
+      productoBulkhead:
+        maxConcurrentCalls: 2
+        maxWaitDuration: 1s
+
+# Actuator: estado de los patrones en /actuator/health, /actuator/circuitbreakers, etc.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,circuitbreakers,retries,bulkheads
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true

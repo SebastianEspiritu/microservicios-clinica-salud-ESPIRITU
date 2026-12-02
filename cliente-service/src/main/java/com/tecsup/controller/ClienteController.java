@@ -5,6 +5,7 @@ import com.tecsup.model.Cliente;
 import com.tecsup.services.ClienteService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,6 +17,10 @@ public class ClienteController {
 
     @Autowired
     private ClienteService service;
+
+    // Lab 14: demora simulada (application.yml -> simulacion.demora-ms)
+    @Value("${simulacion.demora-ms:0}")
+    private long demoraMs;
 
     @GetMapping
     public ResponseEntity<List<Cliente>> listar() {
@@ -36,7 +41,12 @@ public class ClienteController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> obtener(@PathVariable Long id) {
+    public ResponseEntity<?> obtener(@PathVariable Long id) throws InterruptedException {
+        // Lab 14: simular que el servicio tarda en responder
+        if (demoraMs > 0) {
+            System.out.println("Simulando demora de " + demoraMs + " ms en GET /{id}...");
+            Thread.sleep(demoraMs);
+        }
         // si no existe, el service lanza ResourceNotFoundException (404)
         return ResponseEntity.ok(service.obtener(id));
     }

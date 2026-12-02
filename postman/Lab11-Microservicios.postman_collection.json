@@ -1730,6 +1730,146 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Lab 14 - Config Server y Resilience4j",
+      "item": [
+        {
+          "name": "1. Config Server (8888)",
+          "item": [
+            {
+              "name": "categoria-service default",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8888/categoria-service/default"
+              }
+            },
+            {
+              "name": "producto-service default",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8888/producto-service/default"
+              }
+            },
+            {
+              "name": "cliente-service default (actividad)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8888/cliente-service/default"
+              }
+            },
+            {
+              "name": "pedido-service default (actividad)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8888/pedido-service/default"
+              }
+            },
+            {
+              "name": "producto-service dev",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8888/producto-service/dev"
+              }
+            },
+            {
+              "name": "pedido-service prod",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8888/pedido-service/prod"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Circuit Breaker / Retry / Bulkhead - producto-service",
+          "item": [
+            {
+              "name": "GET productos (detener categoria-service para ver el fallback)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8083/api/productos"
+              }
+            },
+            {
+              "name": "Estado de los circuit breakers",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8083/actuator/circuitbreakers"
+              }
+            },
+            {
+              "name": "Health (incluye circuit breakers)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8083/actuator/health"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Actividad - pedido-service",
+          "item": [
+            {
+              "name": "GET pedidos",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8084/api/pedidos"
+              }
+            },
+            {
+              "name": "GET pedido 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8084/api/pedidos/1"
+              }
+            },
+            {
+              "name": "Estado de los circuit breakers",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8084/actuator/circuitbreakers"
+              }
+            },
+            {
+              "name": "Reintentos (Retry)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8084/actuator/retries"
+              }
+            },
+            {
+              "name": "Bulkheads",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8084/actuator/bulkheads"
+              }
+            },
+            {
+              "name": "Health (incluye circuit breakers)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8084/actuator/health"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1,4 +1,4 @@
-# Laboratorios 11, 12 y 13 – Microservicios con Spring Boot
+# Laboratorios 11 al 14 – Microservicios con Spring Boot
 
 **Curso:** Desarrollo de Aplicaciones Web Avanzado – Tecsup
 **Alumno:** Sebastián Espíritu
@@ -6,11 +6,13 @@
 - **Lab 11 – Creación de Microservicios:** tienda (cliente, categoría, producto, pedido) y la actividad Clínica "Salud Integral".
 - **Lab 12 – Comunicación entre Servicios:** Eureka Server y OpenFeign sobre los servicios de la tienda.
 - **Lab 13 – Service Discovery y Gateway:** `gateway-service` (Spring Cloud Gateway) como punto de entrada único en el puerto 8080.
+- **Lab 14 – Config Server y Resiliencia:** configuración centralizada en GitHub ([config-repo](https://github.com/SebastianEspiritu/config-repo)) y los patrones Circuit Breaker, Retry y Bulkhead con Resilience4j.
 
 ## Proyectos
 
 | Proyecto | Puerto | Base de datos | Tecnología | Endpoint base |
 |---|---|---|---|---|
+| **config-server** | 8888 | – | Boot 3.5 + Spring Cloud Config Server | `/{servicio}/{perfil}` |
 | **eureka-server** | 8761 | – | Boot 3.5 + Eureka Server | dashboard `http://localhost:8761` |
 | **gateway-service** | 8080 | – | Boot 3.5 + Spring Cloud Gateway + Eureka Client | `/api/categorias`, `/api/productos`, `/api/clientes`, `/api/pedidos` |
 | cliente-service | 8081 | bd_cliente_dev | Boot 3.5 + Eureka Client | `/api/clientes` |
@@ -23,19 +25,20 @@
 
 Los servicios de la tienda usan **Spring Boot 3.5.15 + Spring Cloud 2025.0.0**, como pide la guía del Lab 12, porque Spring Cloud 2025.0 no es compatible con Spring Boot 4. Los servicios de la clínica siguen en Spring Boot 4.1.0 (Lab 11). Todos se compilan con Java 25.
 
-Cada servicio de la tienda tiene los perfiles `dev` (activo) y `prod` en `application-dev.yml` y `application-prod.yml`.
+Desde el Lab 14, los perfiles `dev` (activo) y `prod` de los servicios de la tienda ya no están en el proyecto: se leen del Config Server, que los toma del repositorio [config-repo](https://github.com/SebastianEspiritu/config-repo).
 
 ## Cómo ejecutar
 
 1. Iniciar MySQL (XAMPP), con usuario `root` sin contraseña. Las bases de datos se crean solas.
 2. Abrir la carpeta en IntelliJ y recargar Maven (pestaña **m** → 🔄).
 3. Ejecutar en este orden:
-   1. `EurekaServerApplication`. Esperar a que abra `http://localhost:8761`.
-   2. `CategoriaServiceApplication`, `ClienteServiceApplication`, `ProductoServiceApplication` y `PedidoServiceApplication`.
-   3. `GatewayServiceApplication` (puerto 8080).
-   4. (Clínica, opcional) `PacienteServiceApplication`, `MedicoServiceApplication` y `CitaServiceApplication`.
+   1. `ConfigServerApplication` (puerto 8888). Debe iniciar **antes** que los servicios de la tienda, porque de él obtienen su puerto y su base de datos.
+   2. `EurekaServerApplication`. Esperar a que abra `http://localhost:8761`.
+   3. `CategoriaServiceApplication`, `ClienteServiceApplication`, `ProductoServiceApplication` y `PedidoServiceApplication`.
+   4. `GatewayServiceApplication` (puerto 8080).
+   5. (Clínica, opcional) `PacienteServiceApplication`, `MedicoServiceApplication` y `CitaServiceApplication`.
 4. En `http://localhost:8761` deben aparecer **CATEGORIA-SERVICE, CLIENTE-SERVICE, PRODUCTO-SERVICE, PEDIDO-SERVICE y GATEWAY-SERVICE**. Al registrarse pueden tardar unos 30 segundos.
-5. Importar en Postman `postman/Lab11-Microservicios.postman_collection.json` y ejecutar la carpeta **Lab 12** en orden y luego **Lab 13 - API Gateway (8080)**.
+5. Importar en Postman `postman/Lab11-Microservicios.postman_collection.json` y ejecutar la carpeta **Lab 12** en orden luego **Lab 13 - API Gateway (8080)** y **Lab 14 - Config Server y Resilience4j**.
 
 ## Lab 12 – Comunicación entre servicios
 
@@ -85,6 +88,50 @@ Ejemplo de `GET /api/pedidos/1`:
   - **paciente-service:** CRUD de pacientes.
   - **medico-service:** médicos, especialidades y horarios.
   - **cita-service:** registro y estados de citas, y atención. Valida paciente, médico y horario con `RestClient`.
+
+## Lab 14 – Config Server y patrones de resiliencia
+
+### Config Server
+- `config-server` (`@EnableConfigServer`, puerto **8888**) lee la configuración del repositorio de GitHub [SebastianEspiritu/config-repo](https://github.com/SebastianEspiritu/config-repo).
+- En `config-repo` cada servicio tiene `<servicio>.yml` (común), `<servicio>-dev.yml` (puerto 808x, BD local) y `<servicio>-prod.yml` (puerto 909x, BD en `servidor`). Están los cuatro servicios: categoría, producto y, como actividad, **cliente** y **pedido**.
+- Los servicios tienen `spring-cloud-starter-config` y en su `application.yml` solo queda el nombre, el perfil activo, `spring.config.import: optional:configserver:http://localhost:8888` y Eureka. Se eliminaron `application-dev.yml` y `application-prod.yml`.
+- Pruebas: `http://localhost:8888/categoria-service/default`, `/producto-service/default`, `/cliente-service/default`, `/pedido-service/default` y `/producto-service/dev`.
+
+### Resilience4j
+Dependencias en producto-service y pedido-service: `resilience4j-spring-boot3`, `spring-boot-starter-aop` (sin AOP las anotaciones no hacen nada) y `spring-boot-starter-actuator`.
+
+| Servicio | Llamada protegida | Patrones | Clase |
+|---|---|---|---|
+| producto-service | → categoria-service | Circuit Breaker + Retry + Bulkhead | `CategoriaCircuitService` |
+| pedido-service | → cliente-service | Circuit Breaker + **Retry** | `ClienteCircuitService` |
+| pedido-service | → producto-service | Circuit Breaker + **Bulkhead** | `ProductoCircuitService` |
+
+- **Circuit Breaker** (`slidingWindowSize: 5`, `minimumNumberOfCalls: 3`, `failureRateThreshold: 50`, `waitDurationInOpenState: 10s`): si al menos la mitad de las últimas llamadas falla, el circuito se abre y durante 10 s responde directamente con el fallback, sin llamar al servicio caído.
+- **Retry** (`maxAttempts: 3`, `waitDuration: 2s`): repite una llamada fallida hasta 3 veces antes de usar el fallback.
+- **Bulkhead** (`maxConcurrentCalls: 2`, `maxWaitDuration: 1s`): permite como máximo 2 llamadas simultáneas; la tercera espera 1 s y luego recibe el fallback.
+- Los **fallback** devuelven datos temporales (`Categoría/Cliente/Producto temporal no disponible`). Un **404** no se trata como falla: se propaga el error para no ocultar un registro inexistente. Al **registrar** un producto o pedido, si el dato viene del fallback se responde **503** para no guardar datos sin validar.
+- El fallback se declara en la anotación **externa** (Retry o Circuit Breaker). Resilience4j aplica Retry → Circuit Breaker → Bulkhead; si el fallback estuviera también en la anotación interna, esta respondería primero y Retry nunca reintentaría.
+- Demoras simuladas en `GET /{id}` con `simulacion.demora-ms` en el `application.yml`: categoría **10 s**, cliente **5 s** y producto **10 s** (poner `0` para desactivarlas).
+- pedido-service espera como máximo **3 s** a cliente-service (`read-timeout: 3000`). Como cliente tarda 5 s, cada intento vence y Retry lo repite.
+- Estado de los patrones: `/actuator/circuitbreakers`, `/actuator/retries`, `/actuator/bulkheads` y `/actuator/health`.
+- Prueba del Bulkhead con peticiones simultáneas: `powershell -ExecutionPolicy Bypass -File pruebas\lab14-bulkhead.ps1`.
+
+### Retry vs Bulkhead
+| | Retry | Bulkhead |
+|---|---|---|
+| Problema que resuelve | Fallas **temporales** (un corte breve, un tiempo de espera vencido) | **Saturación**: un servicio lento acapara los hilos del que lo consume |
+| Qué hace | Repite la misma llamada varias veces, esperando entre intentos | Limita cuántas llamadas simultáneas se hacen al servicio |
+| Efecto | La petición tarda más, pero puede terminar bien si el error era pasajero | Las peticiones que exceden el límite reciben el fallback de inmediato y el resto del sistema sigue atendiendo |
+| Cuándo usarlo | Operaciones de lectura o idempotentes con fallas intermitentes | Dependencias lentas o con recursos limitados que no deben bloquear todo el servicio |
+| Cuándo evitarlo | Si el servicio está caído por mucho tiempo (por eso se combina con Circuit Breaker) o si la operación no se puede repetir sin efectos | Si el servicio es rápido y estable, porque limita el paralelismo sin necesidad |
+
+## Conclusiones – Lab 14
+
+1. **Spring Cloud Config** centraliza la configuración en un repositorio Git: puertos, bases de datos y mensajes se cambian en `config-repo` sin recompilar los microservicios, y los perfiles `dev` y `prod` se separan en archivos propios.
+2. El **Circuit Breaker** evita que la caída de un servicio se propague: cuando categoria-service o cliente-service fallan, el consumidor deja de llamarlos durante un tiempo y responde con un fallback en lugar de un error 500.
+3. El **Retry Pattern** sirve para fallas temporales; en la prueba, cada consulta a cliente-service se intentó 3 veces con 2 s de espera antes de usar el fallback. Debe combinarse con un tiempo máximo de espera y con el Circuit Breaker para no esperar indefinidamente.
+4. El **Bulkhead Pattern** aísla los recursos: con solo 2 llamadas simultáneas permitidas a producto-service, de 4 peticiones simultáneas 2 obtuvieron el producto (25 s) y las otras 2 recibieron el fallback en 6 s, en vez de quedar bloqueadas esperando a un servicio lento.
+5. El orden y la configuración de los patrones importan: el fallback debe ir en la anotación externa, los errores de negocio (404) no deben contarse como fallas, y Actuator (`/actuator/circuitbreakers`, `/actuator/health`) permite comprobar el estado real de cada patrón.
 
 ## Lab 13 – Service Discovery y API Gateway
 

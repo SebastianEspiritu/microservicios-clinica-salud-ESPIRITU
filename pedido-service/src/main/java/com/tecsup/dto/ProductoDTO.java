@@ -1,5 +1,6 @@
 package com.tecsup.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /** Datos del producto obtenidos de producto-service mediante Feign. */
@@ -41,5 +42,19 @@ public class ProductoDTO {
 
     public void setStock(Integer stock) {
         this.stock = stock;
+    }
+
+    // Lab 14: true cuando el dato viene del metodo fallback (servicio no disponible).
+    // No se envia en el JSON.
+    @JsonIgnore
+    private boolean fallback;
+
+    @JsonIgnore
+    public boolean isFallback() {
+        return fallback;
+    }
+
+    public void setFallback(boolean fallback) {
+        this.fallback = fallback;
     }
 }

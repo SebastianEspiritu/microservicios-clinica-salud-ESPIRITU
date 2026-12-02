@@ -1,6 +1,5 @@
 package com.tecsup.services;
 
-import com.tecsup.client.CategoriaClient;
 import com.tecsup.dto.CategoriaDTO;
 import com.tecsup.exception.ResourceNotFoundException;
 import com.tecsup.exception.ServiceUnavailableException;
@@ -18,8 +17,9 @@ public class ProductoService {
     @Autowired
     private ProductoRepository repo;
 
+    // Lab 14: las consultas a categoria-service pasan por Resilience4j
     @Autowired
-    private CategoriaClient categoriaClient;
+    private CategoriaCircuitService categoriaCircuitService;
 
     public List<Producto> listar() {
         List<Producto> productos = repo.findAll();
@@ -50,20 +50,24 @@ public class ProductoService {
 
     /** Consulta obligatoria: si la categoría no existe o el servicio no responde, se lanza error. */
     private CategoriaDTO obtenerCategoria(Long categoriaId) {
+        CategoriaDTO categoria;
         try {
-            return categoriaClient.obtenerCategoria(categoriaId);
+            categoria = categoriaCircuitService.obtenerCategoria(categoriaId);
         } catch (FeignException.NotFound e) {
             throw new ResourceNotFoundException("Categoría no encontrada con id: " + categoriaId);
-        } catch (FeignException e) {
+        }
+        // No se registra un producto con una categoría que no se pudo validar
+        if (categoria.isFallback()) {
             throw new ServiceUnavailableException("categoria-service no está disponible");
         }
+        return categoria;
     }
 
-    /** Consulta opcional: si falla, el producto se devuelve sin la categoría. */
+    /** Consulta opcional: si categoria-service falla, se muestra la categoría del fallback. */
     private void completarCategoria(Producto producto) {
         try {
-            producto.setCategoria(categoriaClient.obtenerCategoria(producto.getCategoriaId()));
-        } catch (FeignException e) {
+            producto.setCategoria(categoriaCircuitService.obtenerCategoria(producto.getCategoriaId()));
+        } catch (FeignException.NotFound e) {
             producto.setCategoria(null);
         }
     }

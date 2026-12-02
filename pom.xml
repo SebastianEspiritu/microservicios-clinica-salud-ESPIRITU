@@ -15,6 +15,7 @@
     <name>microservicios</name>
 
     <modules>
+        <module>config-server</module>
         <module>eureka-server</module>
         <module>gateway-service</module>
         <module>cliente-service</module>

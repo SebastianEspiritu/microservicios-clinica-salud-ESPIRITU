@@ -1,7 +1,5 @@
 package com.tecsup.services;
 
-import com.tecsup.client.ClienteClient;
-import com.tecsup.client.ProductoClient;
 import com.tecsup.dto.ClienteDTO;
 import com.tecsup.dto.PedidoDTO;
 import com.tecsup.dto.PedidoResponseDTO;
@@ -24,11 +22,12 @@ public class PedidoService {
     @Autowired
     private PedidoRepository repository;
 
+    // Lab 14: consultas protegidas con Resilience4j
     @Autowired
-    private ClienteClient clienteClient;
+    private ClienteCircuitService clienteCircuitService;   // Retry + Circuit Breaker
 
     @Autowired
-    private ProductoClient productoClient;
+    private ProductoCircuitService productoCircuitService; // Bulkhead + Circuit Breaker
 
     // ----------------------------------------------------------- consultas
 
@@ -103,40 +102,46 @@ public class PedidoService {
                 total, cliente, producto);
     }
 
-    // Para registrar: el cliente y el producto DEBEN existir
+    // Para registrar: el cliente y el producto DEBEN existir y el servicio debe responder
     private ClienteDTO obtenerClienteObligatorio(Long id) {
+        ClienteDTO cliente;
         try {
-            return clienteClient.obtenerCliente(id);
+            cliente = clienteCircuitService.obtenerCliente(id);
         } catch (FeignException.NotFound e) {
             throw new ResourceNotFoundException("Cliente no encontrado con id: " + id);
-        } catch (FeignException e) {
+        }
+        if (cliente.isFallback()) {
             throw new ServiceUnavailableException("cliente-service no está disponible");
         }
+        return cliente;
     }
 
     private ProductoDTO obtenerProductoObligatorio(Long id) {
+        ProductoDTO producto;
         try {
-            return productoClient.obtenerProducto(id);
+            producto = productoCircuitService.obtenerProducto(id);
         } catch (FeignException.NotFound e) {
             throw new ResourceNotFoundException("Producto no encontrado con id: " + id);
-        } catch (FeignException e) {
+        }
+        if (producto.isFallback()) {
             throw new ServiceUnavailableException("producto-service no está disponible");
         }
+        return producto;
     }
 
-    // Para consultar: si un servicio no responde, el pedido se muestra igual (sin ese dato)
+    // Para consultar: si un servicio no responde, el pedido se muestra con los datos del fallback
     private ClienteDTO buscarCliente(Long id) {
         try {
-            return clienteClient.obtenerCliente(id);
-        } catch (FeignException e) {
+            return clienteCircuitService.obtenerCliente(id);
+        } catch (FeignException.NotFound e) {
             return null;
         }
     }
 
     private ProductoDTO buscarProducto(Long id) {
         try {
-            return productoClient.obtenerProducto(id);
-        } catch (FeignException e) {
+            return productoCircuitService.obtenerProducto(id);
+        } catch (FeignException.NotFound e) {
             return null;
         }
     }

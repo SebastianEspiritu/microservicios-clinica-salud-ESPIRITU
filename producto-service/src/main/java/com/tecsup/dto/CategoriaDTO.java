@@ -1,5 +1,6 @@
 package com.tecsup.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /** Datos de la categoría que se obtienen de categoria-service mediante Feign. */
@@ -34,5 +35,19 @@ public class CategoriaDTO {
 
     public void setEstado(String estado) {
         this.estado = estado;
+    }
+
+    // Lab 14: true cuando el dato viene del metodo fallback (servicio no disponible).
+    // No se envia en el JSON.
+    @JsonIgnore
+    private boolean fallback;
+
+    @JsonIgnore
+    public boolean isFallback() {
+        return fallback;
+    }
+
+    public void setFallback(boolean fallback) {
+        this.fallback = fallback;
     }
 }
