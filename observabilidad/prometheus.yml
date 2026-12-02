@@ -1,0 +1,39 @@
+# Lab 15 - Configuracion de Prometheus para los microservicios de la tienda
+# Copiar este archivo a la carpeta de Prometheus (por ejemplo C:\prometheus\prometheus.yml)
+# y ejecutar:  prometheus.exe --config.file=prometheus.yml
+
+global:
+  scrape_interval: 5s       # cada cuanto Prometheus lee las metricas
+  evaluation_interval: 5s
+
+scrape_configs:
+  # El propio Prometheus
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Microservicios Spring Boot: exponen sus metricas en /actuator/prometheus
+  - job_name: "cliente-service"
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["localhost:8081"]
+
+  - job_name: "categoria-service"
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["localhost:8082"]
+
+  - job_name: "producto-service"
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["localhost:8083"]
+
+  - job_name: "pedido-service"
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["localhost:8084"]
+
+  - job_name: "gateway-service"
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["localhost:8080"]

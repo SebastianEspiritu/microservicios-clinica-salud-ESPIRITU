@@ -49,15 +49,23 @@ resilience4j:
           - io.github.resilience4j.circuitbreaker.CallNotPermittedException
           - io.github.resilience4j.bulkhead.BulkheadFullException
 
-# Actuator: estado de los patrones en /actuator/health, /actuator/circuitbreakers, etc.
+# Lab 15 - Observabilidad: Actuator + Prometheus
 management:
   endpoints:
     web:
       exposure:
-        include: health,circuitbreakers,retries,bulkheads
+        include: "*"
   endpoint:
     health:
       show-details: always
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      # etiqueta para distinguir cada servicio en Prometheus y Grafana
+      application: ${spring.application.name}
   health:
     circuitbreakers:
       enabled: true

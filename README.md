@@ -1,4 +1,4 @@
-# Laboratorios 11 al 14 – Microservicios con Spring Boot
+# Laboratorios 11 al 15 – Microservicios con Spring Boot
 
 **Curso:** Desarrollo de Aplicaciones Web Avanzado – Tecsup
 **Alumno:** Sebastián Espíritu
@@ -7,6 +7,7 @@
 - **Lab 12 – Comunicación entre Servicios:** Eureka Server y OpenFeign sobre los servicios de la tienda.
 - **Lab 13 – Service Discovery y Gateway:** `gateway-service` (Spring Cloud Gateway) como punto de entrada único en el puerto 8080.
 - **Lab 14 – Config Server y Resiliencia:** configuración centralizada en GitHub ([config-repo](https://github.com/SebastianEspiritu/config-repo)) y los patrones Circuit Breaker, Retry y Bulkhead con Resilience4j.
+- **Lab 15 – Observabilidad:** Actuator, métricas con Micrometer y Prometheus, y dashboards en Grafana.
 
 ## Proyectos
 
@@ -88,6 +89,38 @@ Ejemplo de `GET /api/pedidos/1`:
   - **paciente-service:** CRUD de pacientes.
   - **medico-service:** médicos, especialidades y horarios.
   - **cita-service:** registro y estados de citas, y atención. Valida paciente, médico y horario con `RestClient`.
+
+## Lab 15 – Observabilidad: Actuator, Prometheus y Grafana
+
+### Actuator y Micrometer
+- **cliente, categoría, producto, pedido y gateway** tienen `spring-boot-starter-actuator` y `micrometer-registry-prometheus`.
+- En su `application.yml` se exponen **todos** los endpoints (`management.endpoints.web.exposure.include: "*"`), el detalle de `health` y la exportación a Prometheus. Además cada métrica lleva la etiqueta `application=<nombre del servicio>` para distinguirla en Prometheus y Grafana.
+- Endpoints principales (cliente 8081, categoría 8082, producto 8083, pedido 8084, gateway 8080):
+  - `/actuator`: lista de endpoints disponibles.
+  - `/actuator/health`: estado del servicio, la BD, el Config Server, Eureka, el disco y los circuit breakers.
+  - `/actuator/metrics` y `/actuator/metrics/{nombre}`: métricas de la JVM, HTTP, HikariCP y Resilience4j.
+  - `/actuator/prometheus`: las mismas métricas en el formato que lee Prometheus.
+
+### Prometheus
+1. Descargar la versión para Windows desde <https://prometheus.io/download/> y descomprimirla en `C:\prometheus`.
+2. Reemplazar `C:\prometheus\prometheus.yml` por [`observabilidad/prometheus.yml`](observabilidad/prometheus.yml). Ese archivo lee cada 5 s el endpoint `/actuator/prometheus` de los 5 servicios.
+3. Ejecutar en `C:\prometheus`: `prometheus.exe --config.file=prometheus.yml`
+4. Abrir `http://localhost:9090/targets`: todos los servicios deben estar **UP**. En `http://localhost:9090` se pueden consultar métricas como `up` o `http_server_requests_seconds_count`.
+
+### Grafana
+1. Instalar Grafana para Windows desde <https://grafana.com/grafana/download?platform=windows> e ingresar a `http://localhost:3000` (usuario `admin`, contraseña `admin`; la primera vez pide cambiarla).
+2. **Connections → Data sources → Add data source → Prometheus**, URL `http://localhost:9090` → **Save & test**.
+3. **Dashboards → New → Import** → subir [`observabilidad/grafana-dashboard-microservicios.json`](observabilidad/grafana-dashboard-microservicios.json) y elegir el data source Prometheus.
+
+El dashboard muestra: estado UP/DOWN de cada servicio, peticiones por segundo, tiempo de respuesta, memoria y CPU de la JVM, estado de los circuit breakers, llamadas disponibles en el bulkhead, hilos y conexiones a la base de datos.
+
+## Conclusiones – Lab 15
+
+1. **Spring Boot Actuator** convierte cada microservicio en un servicio observable: `/actuator/health` muestra en un solo lugar el estado de la base de datos, del Config Server, de Eureka, del disco y de los circuit breakers.
+2. **Micrometer** registra métricas sin escribir código adicional (peticiones HTTP, memoria, CPU, hilos, conexiones a la BD y estados de Resilience4j), y con `micrometer-registry-prometheus` las publica en el formato que entiende Prometheus.
+3. **Prometheus** recolecta periódicamente (*scrape*) las métricas de todos los servicios y guarda su historial; en `/targets` se ve de inmediato qué servicio está caído (`up = 0`).
+4. **Grafana** convierte esas métricas en dashboards que se actualizan en tiempo real, lo que permite detectar a simple vista picos de tráfico, servicios lentos o un circuit breaker abierto.
+5. En una arquitectura de microservicios la observabilidad es indispensable: al haber muchos servicios independientes, solo con métricas centralizadas y etiquetadas por servicio (`application`) se puede saber dónde está un problema. Exponer todos los endpoints (`"*"`) sirve en desarrollo, pero en producción deben restringirse.
 
 ## Lab 14 – Config Server y patrones de resiliencia
 

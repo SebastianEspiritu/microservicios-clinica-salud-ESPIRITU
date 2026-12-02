@@ -30,15 +30,25 @@ spring:
           predicates:
             - Path=/api/pedidos/**
 
-# Endpoint para ver las rutas: http://localhost:8080/actuator/gateway/routes
+# Lab 15 - Observabilidad: Actuator + Prometheus (rutas en /actuator/gateway/routes)
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,gateway
+        include: "*"
   endpoint:
+    health:
+      show-details: always
     gateway:
       access: unrestricted
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      # etiqueta para distinguir cada servicio en Prometheus y Grafana
+      application: ${spring.application.name}
 
 logging:
   level:

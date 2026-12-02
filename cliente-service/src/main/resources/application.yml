@@ -20,3 +20,21 @@ eureka:
 # Lab 14 - Demora simulada en GET /{id} (Retry en pedido-service). Poner 0 para desactivarla.
 simulacion:
   demora-ms: 5000
+
+# Lab 15 - Observabilidad: Actuator + Prometheus
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      # etiqueta para distinguir cada servicio en Prometheus y Grafana
+      application: ${spring.application.name}

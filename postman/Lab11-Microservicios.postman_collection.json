@@ -1870,6 +1870,186 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Lab 15 - Observabilidad",
+      "item": [
+        {
+          "name": "1. Actuator",
+          "item": [
+            {
+              "name": "cliente-service - actuator",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8081/actuator"
+              }
+            },
+            {
+              "name": "categoria-service - actuator",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8082/actuator"
+              }
+            },
+            {
+              "name": "producto-service - actuator",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8083/actuator"
+              }
+            },
+            {
+              "name": "pedido-service - actuator",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8084/actuator"
+              }
+            },
+            {
+              "name": "cliente-service - health",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8081/actuator/health"
+              }
+            },
+            {
+              "name": "categoria-service - health",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8082/actuator/health"
+              }
+            },
+            {
+              "name": "producto-service - health",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8083/actuator/health"
+              }
+            },
+            {
+              "name": "pedido-service - health",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8084/actuator/health"
+              }
+            },
+            {
+              "name": "cliente-service - metrics",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8081/actuator/metrics"
+              }
+            },
+            {
+              "name": "categoria-service - metrics",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8082/actuator/metrics"
+              }
+            },
+            {
+              "name": "producto-service - metrics",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8083/actuator/metrics"
+              }
+            },
+            {
+              "name": "pedido-service - metrics",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8084/actuator/metrics"
+              }
+            },
+            {
+              "name": "producto-service - metrica http.server.requests",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8083/actuator/metrics/http.server.requests"
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Prometheus (endpoint de cada servicio)",
+          "item": [
+            {
+              "name": "cliente-service - prometheus",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8081/actuator/prometheus"
+              }
+            },
+            {
+              "name": "categoria-service - prometheus",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8082/actuator/prometheus"
+              }
+            },
+            {
+              "name": "producto-service - prometheus",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8083/actuator/prometheus"
+              }
+            },
+            {
+              "name": "pedido-service - prometheus",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8084/actuator/prometheus"
+              }
+            },
+            {
+              "name": "gateway-service - prometheus",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:8080/actuator/prometheus"
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Servidor Prometheus (9090)",
+          "item": [
+            {
+              "name": "Consulta up",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:9090/api/v1/query?query=up"
+              }
+            },
+            {
+              "name": "Targets",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "http://localhost:9090/api/v1/targets"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
